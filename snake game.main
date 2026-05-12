@@ -1,0 +1,231 @@
+import 'dart:async';
+import 'dart:math';
+import 'package:flutter/material.dart';
+
+void main() {
+  runApp(const SnakeGameApp());
+}
+
+class SnakeGameApp extends StatelessWidget {
+  const SnakeGameApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: SnakeGame(),
+    );
+  }
+}
+
+class SnakeGame extends StatefulWidget {
+  @override
+  State<SnakeGame> createState() => _SnakeGameState();
+}
+
+class _SnakeGameState extends State<SnakeGame> {
+  static const int rowSize = 20;
+  static const int totalSquares = 400;
+
+  List<int> snake = [45, 65, 85];
+  int food = 200;
+
+  String direction = 'down';
+
+  Timer? timer;
+
+  void startGame() {
+    timer = Timer.periodic(const Duration(milliseconds: 200), (timer) {
+      moveSnake();
+    });
+  }
+
+  void moveSnake() {
+    setState(() {
+      int newHead;
+
+      switch (direction) {
+        case 'down':
+          newHead = snake.last + rowSize;
+          break;
+        case 'up':
+          newHead = snake.last - rowSize;
+          break;
+        case 'left':
+          newHead = snake.last - 1;
+          break;
+        default:
+          newHead = snake.last + 1;
+      }
+
+      // Game Over Conditions
+      if (newHead >= totalSquares ||
+          newHead < 0 ||
+          snake.contains(newHead)) {
+        timer?.cancel();
+        showGameOver();
+        return;
+      }
+
+      snake.add(newHead);
+
+      // Eat Food
+      if (newHead == food) {
+        generateFood();
+      } else {
+        snake.removeAt(0);
+      }
+    });
+  }
+
+  void generateFood() {
+    Random random = Random();
+    do {
+      food = random.nextInt(totalSquares);
+    } while (snake.contains(food));
+  }
+
+  void showGameOver() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Game Over"),
+        content: Text("Score: ${snake.length}"),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              resetGame();
+            },
+            child: const Text("Restart"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void resetGame() {
+    setState(() {
+      snake = [45, 65, 85];
+      direction = 'down';
+      food = 200;
+    });
+
+    startGame();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    startGame();
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  void changeDirection(String newDirection) {
+    setState(() {
+      direction = newDirection;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        title: const Text("Snake Game"),
+        centerTitle: true,
+        backgroundColor: Colors.green,
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: GridView.builder(
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: totalSquares,
+              gridDelegate:
+                  const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: rowSize,
+              ),
+              itemBuilder: (context, index) {
+                if (snake.contains(index)) {
+                  return Container(
+                    margin: const EdgeInsets.all(1),
+                    decoration: BoxDecoration(
+                      color: Colors.green,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  );
+                } else if (index == food) {
+                  return Container(
+                    margin: const EdgeInsets.all(1),
+                    decoration: BoxDecoration(
+                      color: Colors.red,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                  );
+                } else {
+                  return Container(
+                    margin: const EdgeInsets.all(1),
+                    color: Colors.grey[900],
+                  );
+                }
+              },
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    controlButton(Icons.arrow_upward, () {
+                      changeDirection('up');
+                    }),
+                  ],
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    controlButton(Icons.arrow_back, () {
+                      changeDirection('left');
+                    }),
+                    const SizedBox(width: 20),
+                    controlButton(Icons.arrow_forward, () {
+                      changeDirection('right');
+                    }),
+                  ],
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    controlButton(Icons.arrow_downward, () {
+                      changeDirection('down');
+                    }),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget controlButton(IconData icon, VoidCallback onPressed) {
+    return ElevatedButton(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.green,
+        padding: const EdgeInsets.all(18),
+      ),
+      onPressed: onPressed,
+      child: Icon(icon, color: Colors.white),
+    );
+  }
+}
